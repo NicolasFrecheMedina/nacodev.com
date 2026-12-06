@@ -42,6 +42,7 @@ export const webExperienceProjects: readonly WebExperienceProject[] = [
   { id: 'sud-renov', name: 'Sud Renov', url: 'https://www.sud-renov.fr/' },
   { id: 'tep-aquitaine', name: 'TEP Aquitaine', url: 'https://www.tep-aquitaine.fr/' },
   { id: 'diva-drag-queen-france', name: 'Diva Drag Queen France', url: 'https://divadragqueen-france.fr/' },
+  { id: 'carrosserie-nico-lopes', name: 'Carrosserie Nico & Lopes', url: 'https://nicolopes.fr/' },
 ] as const
 
 export const missions: readonly Mission[] = [
