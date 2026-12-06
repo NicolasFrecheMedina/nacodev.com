@@ -15,7 +15,7 @@ const { t } = useI18n()
 const hud = sceneById.exploration.hud!
 const selectedAxis = ref<ExplorationAxis | null>(null)
 const previewedAxis = ref<ExplorationAxis | null>(null)
-const panel = ref<{ focusNext: () => void } | null>(null)
+const panel = ref<{ focusControl: (offset: -1 | 1) => void } | null>(null)
 const suppressPreview = ref(false)
 const departing = ref(false)
 let departureTimer: number | undefined
@@ -42,12 +42,13 @@ async function closeAxis() {
   window.requestAnimationFrame(() => { suppressPreview.value = false })
 }
 
-async function selectNextAxis() {
+async function selectAxisByOffset(offset: -1 | 1) {
   const currentIndex = explorationAxes.findIndex((axis) => axis.id === selectedAxis.value?.id)
-  selectedAxis.value = explorationAxes[(currentIndex + 1) % explorationAxes.length] ?? explorationAxes[0]!
+  const nextIndex = (currentIndex + offset + explorationAxes.length) % explorationAxes.length
+  selectedAxis.value = explorationAxes[nextIndex] ?? explorationAxes[0]!
   previewedAxis.value = null
   await nextTick()
-  panel.value?.focusNext()
+  panel.value?.focusControl(offset)
 }
 
 function handleKeydown(event: KeyboardEvent) {
@@ -88,13 +89,15 @@ onBeforeUnmount(() => {
         :label="t(selectedAxis.labelKey)"
         :description="t(selectedAxis.descriptionKey)"
         :selected="true"
-        :close-label="t('exploration.overview')"
+        :close-label="t('common.close')"
+        :previous-label="t('exploration.previous')"
         :next-label="t('exploration.next')"
         @close="closeAxis"
-        @next="selectNextAxis"
+        @previous="selectAxisByOffset(-1)"
+        @next="selectAxisByOffset(1)"
       />
     </Transition>
-    <SceneNavigation :navigation-label="t('common.sceneNavigation')" :back-label="t('common.back')" :next-label="t('exploration.continue')" :back-disabled="departing" :next-disabled="departing" @back="emit('back')" @next="continueToMissions" />
+    <SceneNavigation :detail-open="Boolean(selectedAxis)" :navigation-label="t('common.sceneNavigation')" :back-label="t('common.back')" :next-label="t('exploration.continue')" :back-disabled="departing" :next-disabled="departing" @back="emit('back')" @next="continueToMissions" />
   </section>
 </template>
 

@@ -63,10 +63,6 @@ async function selectMissionByOffset(offset: number) {
   panel.value?.focus()
 }
 
-async function selectNextMission() {
-  await selectMissionByOffset(1)
-}
-
 async function selectMissionFromTransmission(offset: number) {
   missionOverlayOpen.value = false
   await nextTick()
@@ -117,15 +113,17 @@ onBeforeUnmount(() => {
         :key="selectedMission.id"
         :mission="selectedMission"
         :index="selectedMissionIndex"
-        :close-label="t('missions.overview')"
+        :close-label="t('common.close')"
+        :previous-label="t('missions.previous')"
         :next-label="t('missions.next')"
         @close="closeMission"
-        @next="selectNextMission"
+        @previous="selectMissionByOffset(-1)"
+        @next="selectMissionByOffset(1)"
         @explore="missionOverlayOpen = true"
       />
     </Transition>
 
-    <SceneNavigation :navigation-label="t('common.sceneNavigation')" :back-label="t('common.back')" :next-label="t('missions.continue')" :back-disabled="departing" :next-disabled="departing" @back="emit('back')" @next="continueToAbout" />
+    <SceneNavigation :detail-open="Boolean(selectedMission)" :navigation-label="t('common.sceneNavigation')" :back-label="t('common.back')" :next-label="t('missions.continue')" :back-disabled="departing" :next-disabled="departing" @back="emit('back')" @next="continueToAbout" />
 
     <BaseModal
       v-if="selectedMission"
@@ -211,5 +209,34 @@ onBeforeUnmount(() => {
 @keyframes transmission-pulse { 50% { opacity: 0.35; box-shadow: 0 0 0.25rem var(--color-accent); } }
 @keyframes orbit-release { 0% { opacity: 0; transform: scale(0.82); } 24% { opacity: 0.72; } 78% { opacity: 0.35; } 100% { opacity: 0; transform: scale(1.16); } }
 @media (max-width: 700px) { .missions-scene__header { top: calc(var(--hud-top) + 2.5rem); left: var(--hud-left); text-align: left; transform: none; } .mission-panel-enter-from, .mission-panel-leave-to { transform: translateY(1.5rem); } .mission-transmission dl { grid-template-columns: 1fr; } .mission-transmission dl div { border-right: 0; border-bottom: 1px solid rgb(155 222 248 / 9%); } .mission-transmission dl div:last-child { border-bottom: 0; } .mission-transmission__navigation { align-items: stretch; } .mission-transmission__navigation button { flex: 1; justify-content: center; padding-inline: 0.65rem; letter-spacing: 0.1em; } }
+@media (max-width: 700px) {
+  .missions-scene {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: end;
+    row-gap: 0.75rem;
+    padding: 7rem 1rem 3.65rem;
+  }
+  .missions-scene--focused { row-gap: 0; }
+  .missions-scene :deep(.mission-panel) {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1;
+    max-height: 100%;
+    overscroll-behavior-y: contain;
+  }
+  .missions-scene :deep(.scene-navigation) {
+    position: relative;
+    inset: auto;
+    grid-area: 2 / 1;
+    justify-self: center;
+    transform: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 34rem) {
+  .missions-scene { min-height: 0; }
+  .missions-scene :deep(.mission-system) { inset-block: 4.75rem 4rem; }
+  .missions-scene :deep(.mission-panel) { max-height: calc(100% - 5.5rem); overflow-y: auto; }
+}
 @media (prefers-reduced-motion: reduce) { .missions-scene { transition-duration: 120ms; } .missions-scene--stabilizing .missions-scene__header, .missions-scene--stabilizing :deep(.global-hud), .missions-scene--stabilizing :deep(.scene-navigation), .mission-panel-enter-active, .mission-panel-leave-active { transition-duration: 120ms; } .missions-scene--departing :deep(.mission-system) { transition-duration: 170ms; transform: none; } .missions-scene__departure-orbits { display: none; } .mission-transmission__signal i { animation: none; } }
 </style>

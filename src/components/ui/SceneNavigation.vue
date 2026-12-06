@@ -6,6 +6,7 @@ withDefaults(defineProps<{
   nextDisabled?: boolean
   nextMark?: string
   navigationLabel?: string
+  detailOpen?: boolean
 }>(), {
   backLabel: '',
   nextLabel: '',
@@ -19,7 +20,7 @@ defineEmits<{ back: []; next: [] }>()
 </script>
 
 <template>
-  <nav class="scene-navigation" :aria-label="navigationLabel">
+  <nav class="scene-navigation" :class="{ 'scene-navigation--detail-open': detailOpen }" :aria-label="navigationLabel">
     <button
       v-if="backLabel"
       class="hud-control hud-control--secondary"
@@ -48,6 +49,7 @@ defineEmits<{ back: []; next: [] }>()
 
 @media (max-width: 700px) {
   .scene-navigation { bottom: 3.65rem; max-width: calc(100vw - 2rem); }
+  .scene-navigation--detail-open { display: none; }
   .scene-navigation :deep(.hud-control) { min-height: 2.75rem; padding-inline: 0.72rem; letter-spacing: 0.12em; }
   .scene-navigation :deep(.hud-control--secondary) { flex: 0 0 auto; }
 }

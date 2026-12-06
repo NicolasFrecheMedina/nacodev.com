@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import CloseButton from './CloseButton.vue'
 
 const openModalInstances = new Set<symbol>()
 
@@ -64,9 +65,7 @@ onBeforeUnmount(() => {
         >
           <header class="modal__header">
             <h2 :id="`${$attrs.id ?? 'base-modal'}-title`">{{ title }}</h2>
-            <button class="modal__close" type="button" :aria-label="closeLabel" @click="requestClose">
-              <span aria-hidden="true">×</span>
-            </button>
+            <CloseButton class="modal__close" :label="closeLabel" @close="requestClose" />
           </header>
           <div class="modal__body"><slot /></div>
         </section>
@@ -109,23 +108,6 @@ onBeforeUnmount(() => {
 
 .modal__header h2 { margin: 0; font-size: 1.25rem; }
 .modal__body { padding: var(--space-lg); }
-
-.modal__close {
-  display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  font-size: 1.75rem;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  place-items: center;
-  transition: transform 240ms ease;
-}
-
-.modal__close:hover { transform: rotate(90deg); }
 
 :is(.modal--transmission, .modal--legal) { background: radial-gradient(circle at 50% 45%, rgb(18 43 55 / 38%), rgb(1 3 7 / 92%) 68%); }
 :is(.modal--transmission, .modal--legal) .modal__panel { position: relative; width: min(100%, 48rem); border-color: rgb(155 222 248 / 24%); border-radius: 0; background: linear-gradient(145deg, rgb(11 20 28 / 97%), rgb(3 7 12 / 98%)); box-shadow: inset 0 0 4rem rgb(97 188 221 / 5%), 0 0 0 1px rgb(155 222 248 / 4%), 0 2rem 7rem rgb(0 0 0 / 72%); scrollbar-color: rgb(137 218 250 / 62%) rgb(1 4 8 / 55%); scrollbar-width: thin; }

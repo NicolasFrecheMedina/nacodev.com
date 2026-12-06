@@ -22,7 +22,7 @@ export const timelineSteps: readonly TimelineStep[] = [
     statementKey: 'about.steps.elsewhere.statement',
     metaKey: 'about.steps.elsewhere.meta',
     descriptionKey: 'about.steps.elsewhere.description',
-    statementBreakAfter: { fr: 5, en: 7, es: 4 },
+    statementBreakAfter: { fr: 4, en: 7, es: 4 },
     progress: 17.5036,
     position: { x: 15, y: 42, scale: 0.76 },
   },

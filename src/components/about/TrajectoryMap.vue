@@ -6,7 +6,6 @@ import { timelineSteps, trajectoryPath, type TimelineStep, type TimelineStepId }
 const props = defineProps<{ activeId: TimelineStepId; selectedId: TimelineStepId | null; emerging?: boolean; concluding?: boolean }>()
 const emit = defineEmits<{ preview: [step: TimelineStep | null]; select: [step: TimelineStep]; 'conclusion-complete': [] }>()
 const progressStep = computed(() => timelineSteps.find((step) => step.id === props.selectedId) ?? timelineSteps[0]!)
-const progressIndex = computed(() => timelineSteps.findIndex((step) => step.id === progressStep.value.id))
 const progressPath = ref<SVGPathElement | null>(null)
 const measuredLengths = ref<Partial<Record<TimelineStepId, number>>>({})
 const totalPathLength = ref(1)
@@ -18,11 +17,8 @@ let secondFrame = 0
 let progressFrame = 0
 let progressStartTimer: number | undefined
 let progressInitialized = false
-const displayedMobileProgress = computed(() => props.concluding ? 100 : props.emerging && !drawReady.value ? 0 : (progressIndex.value / (timelineSteps.length - 1)) * 100)
 const progressStyle = computed(() => ({
-  '--trajectory-mobile-progress': `${displayedMobileProgress.value}%`,
   '--trajectory-clip': `${drawReady.value ? 1280 : 0}px`,
-  '--trajectory-reveal': drawReady.value ? '100%' : '0%',
 }))
 
 function animateProgress(target: number, duration = 620, onComplete?: () => void) {
@@ -101,24 +97,26 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="trajectory-map" :class="{ 'trajectory-map--emerging': emerging, 'trajectory-map--concluding': concluding }" :style="progressStyle" aria-label="Trajectoire de Nicolas">
-    <svg class="trajectory-map__line" viewBox="0 0 1200 500" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="trajectory-glow" x1="0" x2="1"><stop stop-color="#9bdef8" stop-opacity="0"/><stop offset=".48" stop-color="#d9f4ff" stop-opacity=".72"/><stop offset="1" stop-color="#9bdef8" stop-opacity=".08"/></linearGradient>
-        <clipPath id="trajectory-reveal-clip"><rect class="trajectory-map__clip" x="-40" y="-180" height="720" /></clipPath>
-      </defs>
-      <path class="trajectory-map__shadow" :d="trajectoryPath" />
-      <path class="trajectory-map__path" :d="trajectoryPath" />
-      <path ref="progressPath" class="trajectory-map__progress" :d="trajectoryPath" :stroke-dasharray="`${renderedLength} ${totalPathLength}`" stroke-dashoffset="0" />
-    </svg>
-    <div class="trajectory-map__mobile-line" aria-hidden="true"><span /></div>
-    <div class="trajectory-map__nodes">
-      <TrajectoryNode v-for="(step, index) in timelineSteps" :key="step.id" :step="step" :index="index" :active="activeId === step.id" :selected="selectedId === step.id" :concluding="concluding" @preview="emit('preview', $event)" @select="emit('select', $event)" />
+    <div class="trajectory-map__plot">
+      <svg class="trajectory-map__line" viewBox="0 0 1200 500" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="trajectory-glow" x1="0" x2="1"><stop stop-color="#9bdef8" stop-opacity="0"/><stop offset=".48" stop-color="#d9f4ff" stop-opacity=".72"/><stop offset="1" stop-color="#9bdef8" stop-opacity=".08"/></linearGradient>
+          <clipPath id="trajectory-reveal-clip"><rect class="trajectory-map__clip" x="-40" y="-180" height="720" /></clipPath>
+        </defs>
+        <path class="trajectory-map__shadow" :d="trajectoryPath" />
+        <path class="trajectory-map__path" :d="trajectoryPath" />
+        <path ref="progressPath" class="trajectory-map__progress" :d="trajectoryPath" :stroke-dasharray="`${renderedLength} ${totalPathLength}`" stroke-dashoffset="0" />
+      </svg>
+      <div class="trajectory-map__nodes">
+        <TrajectoryNode v-for="(step, index) in timelineSteps" :key="step.id" :step="step" :index="index" :active="activeId === step.id" :selected="selectedId === step.id" :concluding="concluding" @preview="emit('preview', $event)" @select="emit('select', $event)" />
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .trajectory-map { position: relative; width: 100%; min-width: 0; height: 100%; min-height: 19rem; }
+.trajectory-map__plot { position: absolute; inset: 0; }
 .trajectory-map__line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .trajectory-map__shadow, .trajectory-map__path, .trajectory-map__progress { fill: none; }
 .trajectory-map__shadow, .trajectory-map__path { stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -135,22 +133,15 @@ onBeforeUnmount(() => {
 .trajectory-map--emerging .trajectory-node:nth-child(3) { animation: node-arrival 350ms ease 3220ms forwards; }
 .trajectory-map--emerging .trajectory-node:nth-child(4) { animation: node-arrival 350ms ease 3700ms forwards; }
 .trajectory-map--emerging .trajectory-node:nth-child(5) { animation: node-arrival 350ms ease 4070ms forwards; }
-.trajectory-map__mobile-line { display: none; }
 .trajectory-map__nodes { position: absolute; z-index: 5; inset: 0; pointer-events: none; transform-style: preserve-3d; }
 .trajectory-map__nodes :deep(.trajectory-node) { pointer-events: auto; }
 @keyframes trajectory-drift { to { stroke-dashoffset: -80; } }
 @keyframes node-arrival { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 700px) {
-  .trajectory-map { min-height: 4.3rem; }
-  .trajectory-map__line { display: none; }
-  .trajectory-map__mobile-line { position: absolute; top: 50%; right: 1.65rem; left: 1.65rem; display: block; height: 1px; overflow: hidden; background: rgb(155 222 248 / 16%); }
-  .trajectory-map--emerging .trajectory-map__mobile-line { overflow: visible; background: transparent; }
-  .trajectory-map__mobile-line span { display: block; width: var(--trajectory-mobile-progress); height: 100%; background: linear-gradient(90deg, rgb(155 222 248 / 18%), rgb(210 242 253 / 88%)); box-shadow: 0 0 0.7rem rgb(155 222 248 / 48%); transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .trajectory-map--concluding .trajectory-map__mobile-line span { background: linear-gradient(90deg, rgb(255 232 168 / 35%), #fff4d5); box-shadow: 0 0 1rem rgb(255 226 151 / 58%); transition-duration: 900ms; }
-  .trajectory-map--emerging .trajectory-map__mobile-line span { width: var(--trajectory-reveal); background: repeating-linear-gradient(90deg, rgb(155 222 248 / 32%) 0 3px, transparent 3px 8px); box-shadow: none; transition-duration: 2300ms; transition-delay: 2050ms; transition-timing-function: linear; }
-  .trajectory-map--emerging .trajectory-map__mobile-line::after { position: absolute; inset: 0 auto 0 0; width: var(--trajectory-mobile-progress); background: linear-gradient(90deg, rgb(155 222 248 / 18%), rgb(210 242 253 / 88%)); box-shadow: 0 0 0.7rem rgb(155 222 248 / 48%); content: ''; animation: mobile-first-progress 1200ms cubic-bezier(0.22, 1, 0.36, 1) 4450ms both; }
-  .trajectory-map__nodes { display: flex; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 0.1rem; }
+  .trajectory-map { height: 9.5rem; min-height: 0; }
+  /* The desktop path has negative Y coordinates. Keep those stops inside the mobile map. */
+  .trajectory-map__plot { inset: 32% 0 4%; }
+  .trajectory-map__progress { stroke-width: 7; }
 }
-@keyframes mobile-first-progress { from { opacity: 0; width: 0; } 8% { opacity: 1; } to { opacity: 1; width: var(--trajectory-mobile-progress); } }
-@media (prefers-reduced-motion: reduce) { .trajectory-map__path { animation: none; } .trajectory-map__line { transform: none; } .trajectory-map__clip, .trajectory-map--emerging .trajectory-map__mobile-line span { transition-duration: 235ms; transition-delay: 0ms; } .trajectory-map--emerging .trajectory-map__mobile-line::after { animation-delay: 235ms; animation-duration: 100ms; } .trajectory-map--emerging .trajectory-node { animation-delay: 120ms; animation-duration: 100ms; } }
+@media (prefers-reduced-motion: reduce) { .trajectory-map__path { animation: none; } .trajectory-map__line { transform: none; } .trajectory-map__clip { transition-duration: 235ms; transition-delay: 0ms; } .trajectory-map--emerging .trajectory-node { animation-delay: 120ms; animation-duration: 100ms; } }
 </style>

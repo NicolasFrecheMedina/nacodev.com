@@ -9,6 +9,7 @@ defineProps<{
   selectedId: MissionId | null
   hoveredId: MissionId | null
   compact: boolean
+  fieldOfView: number
   reducedMotion: boolean
   emerging: boolean
   departing: boolean
@@ -32,7 +33,7 @@ const accentLightPosition = new Vector3(4, -2, 3)
     power-preference="high-performance"
     @error="emit('error')"
   >
-    <MissionCamera :pointer="pointer" :selected="Boolean(selectedId)" :reduced-motion="reducedMotion" />
+    <MissionCamera :pointer="pointer" :selected="Boolean(selectedId)" :reduced-motion="reducedMotion" :field-of-view="fieldOfView" />
     <TresAmbientLight :intensity="0.42" color="#b9c8cf" />
     <TresDirectionalLight :position="keyLightPosition" :intensity="2.1" color="#edf7fa" />
     <TresPointLight :position="accentLightPosition" :intensity="7" :distance="12" color="#75c8e9" />

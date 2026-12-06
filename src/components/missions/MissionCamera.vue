@@ -7,6 +7,7 @@ const props = defineProps<{
   pointer: { x: number; y: number }
   selected: boolean
   reducedMotion: boolean
+  fieldOfView: number
 }>()
 
 const camera = shallowRef<PerspectiveCamera | null>(null)
@@ -26,5 +27,5 @@ useLoop().onBeforeRender(() => {
 </script>
 
 <template>
-  <TresPerspectiveCamera ref="camera" :position="initialPosition" :fov="42" :near="0.1" :far="50" />
+  <TresPerspectiveCamera ref="camera" :position="initialPosition" :fov="fieldOfView" :near="0.1" :far="50" />
 </template>

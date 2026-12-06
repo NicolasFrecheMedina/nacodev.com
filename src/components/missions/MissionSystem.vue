@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import MissionsCanvas from '@/components/space/MissionsCanvas.vue'
 import { missions, type Mission, type MissionId } from '@/data/missions'
 import { useI18n } from '@/i18n'
@@ -18,8 +18,39 @@ const reducedMotion = ref(false)
 const webglAvailable = ref(true)
 const arrivedThroughTransition = ref(Boolean(props.emerging))
 const pointer = ref({ x: 0, y: 0 })
+const stageSize = ref({ width: 0, height: 0 })
+const defaultHalfFovTangent = Math.tan(42 * Math.PI / 360)
+let stageObserver: ResizeObserver | undefined
 let compactQuery: MediaQueryList | undefined
 let motionQuery: MediaQueryList | undefined
+
+function planetRadius(mission: Mission) {
+  const shell = mission.visual.detail === 'atmospheric' ? 1.13 : 1.075
+  return mission.size * shell
+}
+
+function outerSlope(center: number, depth: number, radius: number) {
+  return Math.tan(Math.atan2(center, depth) + Math.asin(radius / Math.hypot(center, depth)))
+}
+
+const halfFovTangent = computed(() => {
+  const { width, height } = stageSize.value
+  if (!width || !height) return defaultHalfFovTangent
+  const aspect = width / height
+  // Keep the planet's shell inside the canvas, including its hover size and orbital drift.
+  return missions.reduce((tangent, mission) => {
+    const [x, y, z] = compact.value ? mission.mobilePosition : mission.position
+    const radius = planetRadius(mission) * 1.055
+    const depth = 10 - z
+    const horizontal = outerSlope(Math.abs(x) + 0.065, depth, radius) / aspect
+    const vertical = outerSlope(Math.abs(y) + 0.04, depth, radius)
+    return Math.max(tangent, horizontal / 0.94, vertical / 0.97)
+  }, defaultHalfFovTangent)
+})
+const fieldOfView = computed(() => 2 * Math.atan(halfFovTangent.value) * 180 / Math.PI)
+const useProjectedTargets = computed(() => Boolean(
+  stageSize.value.width && stageSize.value.height && (!compact.value || halfFovTangent.value > defaultHalfFovTangent),
+))
 
 function supportsWebGL() {
   try {
@@ -51,13 +82,30 @@ function preview(mission: Mission | null) {
 }
 
 function targetStyle(mission: Mission) {
-  return {
+  const style = {
     '--target-x': `${mission.screenPosition.x}%`,
     '--target-y': `${mission.screenPosition.y}%`,
     '--target-mobile-x': `${mission.mobileScreenPosition.x}%`,
     '--target-mobile-y': `${mission.mobileScreenPosition.y}%`,
     '--planet-color': mission.visual.color,
     '--planet-glow': mission.visual.atmosphere,
+  }
+  const { width, height } = stageSize.value
+  if (!useProjectedTargets.value) return style
+
+  const [x, y, z] = compact.value ? mission.mobilePosition : mission.position
+  const selected = props.selectedId === mission.id
+  const muted = Boolean(props.selectedId && !selected)
+  const depth = props.selectedId ? 9.2 - (selected ? 2.25 : z - 1.8) : 10 - z
+  const pixelsPerUnit = height / (2 * depth * halfFovTangent.value)
+  const radius = planetRadius(mission) * (selected ? 1.32 : muted ? 0.76 : 1.055)
+  const diameter = 2 * radius * pixelsPerUnit
+  return {
+    ...style,
+    '--projected-target-x': `${width / 2 + (selected ? 0 : x * (muted ? 1.12 : 1) * pixelsPerUnit)}px`,
+    '--projected-target-y': `${height / 2 - (selected ? 0 : y * pixelsPerUnit)}px`,
+    '--projected-visual-size': `${diameter}px`,
+    '--projected-hit-size': `${Math.max(44, diameter + 18)}px`,
   }
 }
 
@@ -66,11 +114,19 @@ onMounted(() => {
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   webglAvailable.value = supportsWebGL()
   syncMedia()
+  if (stage.value) {
+    stageSize.value = { width: stage.value.clientWidth, height: stage.value.clientHeight }
+    stageObserver = new ResizeObserver(([entry]) => {
+      if (entry) stageSize.value = { width: entry.contentRect.width, height: entry.contentRect.height }
+    })
+    stageObserver.observe(stage.value)
+  }
   compactQuery.addEventListener('change', syncMedia)
   motionQuery.addEventListener('change', syncMedia)
 })
 
 onBeforeUnmount(() => {
+  stageObserver?.disconnect()
   compactQuery?.removeEventListener('change', syncMedia)
   motionQuery?.removeEventListener('change', syncMedia)
 })
@@ -80,7 +136,7 @@ onBeforeUnmount(() => {
   <div
     ref="stage"
     class="mission-system"
-    :class="{ 'mission-system--fallback': !webglAvailable, 'mission-system--selected': selectedId, 'mission-system--emerging': emerging, 'mission-system--transitioned': arrivedThroughTransition }"
+    :class="{ 'mission-system--fallback': !webglAvailable, 'mission-system--selected': selectedId, 'mission-system--emerging': emerging, 'mission-system--transitioned': arrivedThroughTransition, 'mission-system--projected': useProjectedTargets }"
     @pointermove="handlePointerMove"
     @pointerleave="pointer = { x: 0, y: 0 }"
   >
@@ -89,6 +145,7 @@ onBeforeUnmount(() => {
       :selected-id="selectedId"
       :hovered-id="hoveredId"
       :compact="compact"
+      :field-of-view="fieldOfView"
       :reduced-motion="reducedMotion"
       :emerging="emerging"
       :departing="departing"
@@ -190,6 +247,13 @@ onBeforeUnmount(() => {
   .mission-target__readout span, .mission-target__readout small { display: none; }
   .mission-target:is(:hover, :focus-visible) .mission-target__readout { transform: translate(-50%, 0); }
   .mission-system__fallback-note { right: 50%; bottom: -0.6rem; width: max-content; transform: translateX(50%); }
+}
+.mission-system--projected .mission-target {
+  --target-visual-size: var(--projected-visual-size);
+  top: var(--projected-target-y);
+  left: var(--projected-target-x);
+  width: var(--projected-hit-size);
+  height: var(--projected-hit-size);
 }
 @media (prefers-reduced-motion: reduce) { .mission-system { opacity: 1; animation: none; } .mission-target__reticle, .mission-target__readout, .mission-system__orbital-field { transition-duration: 100ms; } }
 </style>

@@ -18,6 +18,7 @@ const style = {
     class="trajectory-node"
     :class="{ 'trajectory-node--active': active, 'trajectory-node--selected': selected, 'trajectory-node--concluding': concluding }"
     :style="style"
+    :data-trajectory-id="step.id"
     type="button"
     :aria-label="`${String(index + 1).padStart(2, '0')} - ${t(step.titleKey)}`"
     :aria-pressed="selected"
@@ -53,9 +54,9 @@ const style = {
 @keyframes trajectory-node-pulse { 50% { transform: translate(-50%, -50%) scale(1.22); } }
 @keyframes trajectory-halo-pulse { 50% { opacity: 0.58; transform: scale(1.18); } }
 @media (max-width: 700px) {
-  .trajectory-node { position: relative; top: auto; left: auto; flex: 0 0 3.3rem; width: 3.3rem; height: 3.3rem; transform: none; }
-  .trajectory-node--active { transform: scale(1.04); }
-  .trajectory-node:is(:hover, :focus-visible), .trajectory-node--selected, .trajectory-node--concluding { transform: scale(1.18); }
+  .trajectory-node { width: 2.75rem; height: 2.75rem; transform: translate(-50%, -50%); }
+  .trajectory-node--active { transform: translate(-50%, -50%) scale(1.04); }
+  .trajectory-node:is(:hover, :focus-visible), .trajectory-node--selected, .trajectory-node--concluding { transform: translate(-50%, -50%) scale(1.12); }
   .trajectory-node__label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .trajectory-node, .trajectory-node__orbit, .trajectory-node__label { transition-duration: 100ms; } .trajectory-node__core, .trajectory-node__core::before { animation: none !important; } }

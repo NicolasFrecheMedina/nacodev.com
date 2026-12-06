@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import TrajectoryMap from '@/components/about/TrajectoryMap.vue'
 import TrajectoryPanel from '@/components/about/TrajectoryPanel.vue'
 import ContactPanel from '@/components/contact/ContactPanel.vue'
@@ -61,6 +61,15 @@ function selectNextStep() {
 function selectPreviousStep() {
   const currentIndex = timelineSteps.findIndex((step) => step.id === selectedId.value)
   selectStep(timelineSteps[(currentIndex - 1 + timelineSteps.length) % timelineSteps.length] ?? timelineSteps[0]!)
+}
+
+async function closeStep() {
+  const previousId = selectedId.value
+  resetAboutState()
+  await nextTick()
+  if (!previousId) return
+  document.querySelector<HTMLElement>(`#about [data-trajectory-id="${previousId}"]`)?.focus()
+  hoveredId.value = null
 }
 
 function beginContactSequence() {
@@ -149,11 +158,7 @@ function previewStep(step: TimelineStep | null) {
 
 function handleKeydown(event: KeyboardEvent) {
   if (concluding.value) return
-  if (event.key === 'Escape' && selectedId.value && !contactOpen.value) {
-    selectedId.value = null
-    stopStatementTyping()
-    typingComplete.value = true
-  }
+  if (event.key === 'Escape' && selectedId.value && !contactOpen.value && !legalOpen.value) void closeStep()
 }
 
 let typingTimer: number | undefined
@@ -212,59 +217,63 @@ onBeforeUnmount(() => {
 
 <template>
   <section id="about" class="about-scene" :class="{ 'about-scene--emerging': props.emerging, 'about-scene--revealing': props.revealing, 'about-scene--transitioned': arrivedThroughTransition, 'about-scene--concluding': concluding }" :inert="props.emerging || props.revealing || concluding" :aria-busy="props.emerging || props.revealing || concluding" aria-labelledby="about-title">
-    <GlobalHud :scene-code="hud.code" :step="hud.step" :step-total="sceneStepTotal">
-      <template #context><HudContextStatus :primary="hudContext" /></template>
-    </GlobalHud>
-    <header class="about-scene__header">
-      <div>
-        <p>{{ t('about.kicker') }}</p>
-        <h1 id="about-title">{{ t('about.sceneTitle') }}</h1>
-        <span>{{ t('about.sceneSubtitle') }}</span>
-      </div>
-    </header>
-
-    <div class="about-scene__intro">
-      <p class="about-scene__signature">NICOLAS FRECHE</p>
-      <Transition name="intro-copy" mode="out-in">
-        <div :key="selectedStep.id">
-          <div class="about-scene__statement-frame">
-            <p class="about-scene__statement about-scene__statement--reserved" aria-hidden="true">
-              <span>{{ statementLineOne }}</span><br><span>{{ statementLineTwo }}</span>
-            </p>
-            <p class="about-scene__statement about-scene__statement--typed" :class="{ 'about-scene__statement--initial-reveal': initialTitleReveal }">
-              <span>{{ displayedStatementLineOne }}</span>
-              <br>
-              <span>{{ displayedStatementLineTwo }}</span>
-            </p>
-          </div>
-          <p class="about-scene__intro-meta">{{ t(selectedStep.metaKey) }}</p>
+    <div class="about-scene__content">
+      <GlobalHud :scene-code="hud.code" :step="hud.step" :step-total="sceneStepTotal">
+        <template #context><HudContextStatus :primary="hudContext" /></template>
+      </GlobalHud>
+      <header class="about-scene__header">
+        <div>
+          <p>{{ t('about.kicker') }}</p>
+          <h1 id="about-title">{{ t('about.sceneTitle') }}</h1>
+          <span>{{ t('about.sceneSubtitle') }}</span>
         </div>
-      </Transition>
-      <ContactPanel class="about-scene__intro-contact" @open="beginContactSequence" />
-    </div>
+      </header>
 
-    <div class="about-scene__trajectory">
-      <TrajectoryMap :active-id="selectedStep.id" :selected-id="selectedId" :emerging="props.emerging" :concluding="concluding || contactOpen" @preview="previewStep" @select="selectStep" @conclusion-complete="completeContactSequence" />
-      <Transition name="trajectory-panel" mode="out-in">
-        <TrajectoryPanel
-          v-if="selectedId"
-          :key="selectedStep.id"
-          :step="selectedStep"
-          :index="selectedIndex"
-          :previous-label="t('about.previous')"
-          :next-label="t('about.next')"
-          :contact-label="t('about.contact.open')"
-          :has-previous="selectedIndex > 0"
-          :has-next="selectedIndex < timelineSteps.length - 1"
-          selected
-          @previous="selectPreviousStep"
-          @next="selectNextStep"
-          @contact="beginContactSequence"
-        />
-      </Transition>
-    </div>
+      <div class="about-scene__intro">
+        <p class="about-scene__signature">NICOLAS FRECHE</p>
+        <Transition name="intro-copy" mode="out-in">
+          <div :key="selectedStep.id">
+            <div class="about-scene__statement-frame">
+              <p class="about-scene__statement about-scene__statement--reserved" aria-hidden="true">
+                <span>{{ statementLineOne }}</span><br><span>{{ statementLineTwo }}</span>
+              </p>
+              <p class="about-scene__statement about-scene__statement--typed" :class="{ 'about-scene__statement--initial-reveal': initialTitleReveal }">
+                <span>{{ displayedStatementLineOne }}</span>
+                <br>
+                <span>{{ displayedStatementLineTwo }}</span>
+              </p>
+            </div>
+            <p class="about-scene__intro-meta">{{ t(selectedStep.metaKey) }}</p>
+          </div>
+        </Transition>
+        <ContactPanel class="about-scene__intro-contact" @open="beginContactSequence" />
+      </div>
 
-    <SceneNavigation :navigation-label="t('common.sceneNavigation')" :back-label="t('common.back')" :next-label="t('about.restart')" next-mark="↺" @back="$emit('back')" @next="$emit('restart')" />
+      <div class="about-scene__trajectory">
+        <TrajectoryMap :active-id="selectedStep.id" :selected-id="selectedId" :emerging="props.emerging" :concluding="concluding || contactOpen" @preview="previewStep" @select="selectStep" @conclusion-complete="completeContactSequence" />
+        <Transition name="trajectory-panel" mode="out-in">
+          <TrajectoryPanel
+            v-if="selectedId"
+            :key="selectedStep.id"
+            :step="selectedStep"
+            :index="selectedIndex"
+            :previous-label="t('about.previous')"
+            :next-label="t('about.next')"
+            :contact-label="t('about.contact.open')"
+            :close-label="t('common.close')"
+            :has-previous="selectedIndex > 0"
+            :has-next="selectedIndex < timelineSteps.length - 1"
+            selected
+            @close="closeStep"
+            @previous="selectPreviousStep"
+            @next="selectNextStep"
+            @contact="beginContactSequence"
+          />
+        </Transition>
+      </div>
+
+      <SceneNavigation :detail-open="Boolean(selectedId)" :navigation-label="t('common.sceneNavigation')" :back-label="t('common.back')" :next-label="t('about.restart')" next-mark="↺" @back="$emit('back')" @next="$emit('restart')" />
+    </div>
 
     <BaseModal id="contact-modal" :open="contactOpen" :title="t('about.contact.title')" :close-label="t('common.close')" variant="transmission" @close="closeContact" @closed="handleContactClosed">
       <div class="contact-modal">
@@ -330,6 +339,7 @@ onBeforeUnmount(() => {
 .about-scene { z-index: 1; position: relative; display: grid; width: 100%; height: 100svh; min-height: 38rem; overflow: hidden; grid-template-rows: auto auto minmax(17rem, 1fr) auto; padding: clamp(1.5rem, 4vw, 3rem); animation: about-arrival 760ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .about-scene--emerging { z-index: 3; pointer-events: none; }
 .about-scene--transitioned { animation: none; }
+.about-scene__content { display: contents; }
 .about-scene::before { position: absolute; inset: 0; background: radial-gradient(circle at 56% 48%, rgb(72 130 151 / 7%), transparent 38%); content: ''; pointer-events: none; }
 .about-scene::after { position: absolute; inset: clamp(0.8rem, 2vw, 1.5rem); border: 1px solid rgb(238 246 248 / 8%); content: ''; pointer-events: none; }
 .about-scene--transitioned::before { animation: about-surface-arrival 760ms ease both; }
@@ -402,14 +412,27 @@ onBeforeUnmount(() => {
 @keyframes about-surface-arrival { from { opacity: 0; } to { opacity: 1; } }
 @keyframes initial-title-reveal { to { clip-path: inset(0 0 0 0); } }
 @media (max-width: 700px) {
-  .about-scene { display: block; min-height: 100svh; height: 100svh; padding: 1.35rem; overflow-x: hidden; overflow-y: auto; }
-  .about-scene > * { min-width: 0; }
+  .about-scene { display: block; min-height: 100svh; padding: 0; overflow-x: hidden; overflow-y: auto; }
+  .about-scene__content {
+    position: relative;
+    display: flex;
+    min-height: 100%;
+    flex-direction: column;
+    padding: 1.35rem 1.35rem 3.65rem;
+  }
+  .about-scene__content > * { min-width: 0; }
   .about-scene__header { padding-top: 2.4rem; text-align: left; }
   .about-scene__intro { width: 100%; height: auto; min-height: 7rem; padding-top: 1.8rem; }
   .about-scene__intro-contact { margin-top: 1rem; }
   .about-scene__statement { max-width: 22rem; font-size: 1.12rem; }
   .about-scene__statement > span { white-space: normal; }
-  .about-scene__trajectory { display: grid; width: 100%; min-width: 0; min-height: 13.5rem; margin: 1.35rem 0 1.15rem; gap: 0.8rem; }
+  .about-scene__trajectory { display: grid; width: 100%; min-width: 0; margin: 1.35rem 0 1.15rem; gap: 0.8rem; }
+  .about-scene :deep(.scene-navigation) {
+    position: relative;
+    inset: auto;
+    margin: auto auto 0;
+    transform: none;
+  }
   .contact-form { grid-template-columns: minmax(0, 1fr); }
   .contact-form > * { grid-column: 1; }
 }
