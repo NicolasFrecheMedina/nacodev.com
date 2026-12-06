@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: -4%;
   opacity: 0;
-  background: url('../../../assets/space2.jpg') center / cover no-repeat;
+  background: url('../../../assets/space2.webp') center / cover no-repeat;
   filter: grayscale(1) contrast(1.08) brightness(0.58);
   transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
 }
