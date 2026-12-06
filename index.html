@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#05070d" />
-    <meta name="description" content="NacoDev - conception et développement d'expériences web." />
+    <meta name="description" content="NacoDev conçoit et développe des sites web et des applications sur mesure à Saint-Paul-lès-Dax. Découvrez les réalisations et contactez Nicolas Freche." />
+    <meta name="robots" content="noindex, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="NacoDev" />
+    <meta property="og:title" content="NacoDev | Création de sites web et développement full-stack" />
+    <meta property="og:description" content="Sites web et applications sur mesure à Saint-Paul-lès-Dax. Découvrez les réalisations de NacoDev." />
+    <meta property="og:url" content="https://nacodev.com/" />
+    <meta property="og:image" content="https://nacodev.com/social-nacodev.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Logo NacoDev sur un fond étoilé" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -12,7 +24,16 @@
     <link rel="icon" type="image/png" sizes="256x256" href="/favicon-256x256.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="preload" href="/assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <title>NacoDev</title>
+    <title>NacoDev | Création de sites web et développement full-stack</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "NacoDev",
+        "url": "https://nacodev.com/",
+        "logo": "https://nacodev.com/favicon-256x256.png"
+      }
+    </script>
   </head>
   <body>
     <form name="contact" method="POST" data-netlify="true" data-netlify-honeypot="bot-field" hidden>
@@ -24,6 +45,19 @@
       <input name="bot-field" />
     </form>
     <div id="app"></div>
+    <noscript>
+      <main>
+        <h1>NacoDev — Création de sites web et développement full-stack</h1>
+        <p>À Saint-Paul-lès-Dax, Nicolas Freche conçoit des sites vitrines et des applications web sur mesure.</p>
+        <h2>Quelques réalisations</h2>
+        <ul>
+          <li><a href="https://nicolopes.fr/">Carrosserie Nico &amp; Lopes</a></li>
+          <li><a href="https://t-moment.nacodev.com/">T-Moment</a></li>
+          <li><a href="https://audela.io/">Au-delà</a></li>
+        </ul>
+        <p><a href="https://fr.linkedin.com/company/nacodev">Contacter NacoDev sur LinkedIn</a></p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
