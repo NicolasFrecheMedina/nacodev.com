@@ -11,7 +11,7 @@ const MissionsScene = defineAsyncComponent(loadMissionsScene)
 
 type Scene = 'connection' | 'idea' | 'exploration' | 'missions' | 'about'
 type SpaceMotion = 'idle' | 'warp' | 'drift' | 'launch' | 'travel' | 'orbit'
-type TransitionPhase = 'idle' | 'exploration-exit' | 'missions-gap' | 'missions-enter' | 'missions-ui' | 'missions-exit' | 'about-draw' | 'about-reveal'
+type TransitionPhase = 'idle' | 'exploration-exit' | 'missions-gap' | 'missions-enter' | 'missions-ui' | 'missions-exit' | 'about-draw'
 
 const scene = ref<Scene>('connection')
 const backgroundRevealed = ref(false)
@@ -110,12 +110,9 @@ function completeMissionsExit() {
   transitionPhase.value = 'about-draw'
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   phaseTimer = window.setTimeout(() => {
-    transitionPhase.value = 'about-reveal'
-    phaseTimer = window.setTimeout(() => {
-      transitionPhase.value = 'idle'
-      spaceMotion.value = 'drift'
-    }, reducedMotion ? 160 : 420)
-  }, reducedMotion ? 420 : 5730)
+    transitionPhase.value = 'idle'
+    spaceMotion.value = 'drift'
+  }, reducedMotion ? 580 : 6150)
 }
 
 function restartJourney() {
@@ -168,7 +165,6 @@ onBeforeUnmount(() => {
         <AboutScene
           v-if="scene === 'about'"
           :emerging="transitionPhase === 'about-draw'"
-          :revealing="transitionPhase === 'about-reveal'"
           @back="returnToJourneyScene('missions')"
           @restart="restartJourney"
         />

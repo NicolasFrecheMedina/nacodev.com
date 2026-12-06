@@ -21,6 +21,11 @@ const progressStyle = computed(() => ({
   '--trajectory-clip': `${drawReady.value ? 1280 : 0}px`,
 }))
 
+function clearProgressStart() {
+  if (progressStartTimer !== undefined) window.clearTimeout(progressStartTimer)
+  progressStartTimer = undefined
+}
+
 function animateProgress(target: number, duration = 620, onComplete?: () => void) {
   window.cancelAnimationFrame(progressFrame)
   const start = renderedLength.value
@@ -44,11 +49,15 @@ watch(activeLength, (target) => {
     progressInitialized = true
     if (props.emerging) {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      progressStartTimer = window.setTimeout(() => animateProgress(target, reducedMotion ? 100 : 1200), reducedMotion ? 235 : 4450)
+      progressStartTimer = window.setTimeout(() => {
+        progressStartTimer = undefined
+        animateProgress(target, reducedMotion ? 100 : 1200)
+      }, reducedMotion ? 235 : 4450)
     }
     else renderedLength.value = target
     return
   }
+  clearProgressStart()
   animateProgress(target)
 })
 
@@ -61,10 +70,7 @@ watch(() => props.concluding, (concluding) => {
 
   const finalLength = progressPath.value?.getTotalLength()
   if (finalLength === undefined) return
-  if (progressStartTimer !== undefined) {
-    window.clearTimeout(progressStartTimer)
-    progressStartTimer = undefined
-  }
+  clearProgressStart()
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   animateProgress(finalLength, reducedMotion ? 120 : 900, () => emit('conclusion-complete'))
 })
@@ -91,7 +97,7 @@ onBeforeUnmount(() => {
   window.cancelAnimationFrame(firstFrame)
   window.cancelAnimationFrame(secondFrame)
   window.cancelAnimationFrame(progressFrame)
-  if (progressStartTimer !== undefined) window.clearTimeout(progressStartTimer)
+  clearProgressStart()
 })
 </script>
 
@@ -127,7 +133,7 @@ onBeforeUnmount(() => {
 .trajectory-map--concluding .trajectory-map__progress { stroke: #fff4d5; filter: drop-shadow(0 0 8px rgb(255 244 211 / 88%)) drop-shadow(0 0 18px rgb(255 226 151 / 42%)); }
 .trajectory-map__clip { width: var(--trajectory-clip); transition: width 2300ms linear 2050ms; }
 .trajectory-map--emerging .trajectory-map__shadow, .trajectory-map--emerging .trajectory-map__path { clip-path: url('#trajectory-reveal-clip'); }
-.trajectory-map--emerging .trajectory-node { opacity: 0; }
+.trajectory-map--emerging .trajectory-node { visibility: hidden; opacity: 0; }
 .trajectory-map--emerging .trajectory-node:nth-child(1) { animation: node-arrival 350ms ease 2400ms forwards; }
 .trajectory-map--emerging .trajectory-node:nth-child(2) { animation: node-arrival 350ms ease 2830ms forwards; }
 .trajectory-map--emerging .trajectory-node:nth-child(3) { animation: node-arrival 350ms ease 3220ms forwards; }
@@ -136,7 +142,7 @@ onBeforeUnmount(() => {
 .trajectory-map__nodes { position: absolute; z-index: 5; inset: 0; pointer-events: none; transform-style: preserve-3d; }
 .trajectory-map__nodes :deep(.trajectory-node) { pointer-events: auto; }
 @keyframes trajectory-drift { to { stroke-dashoffset: -80; } }
-@keyframes node-arrival { from { opacity: 0; } to { opacity: 1; } }
+@keyframes node-arrival { from { visibility: hidden; opacity: 0; } to { visibility: visible; opacity: 1; } }
 @media (max-width: 700px) {
   .trajectory-map { height: 9.5rem; min-height: 0; }
   /* The desktop path has negative Y coordinates. Keep those stops inside the mobile map. */

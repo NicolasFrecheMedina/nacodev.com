@@ -14,7 +14,7 @@ import type { LegalTab } from '@/data/legal'
 import { timelineSteps, type TimelineStep, type TimelineStepId } from '@/data/timeline'
 import { useI18n } from '@/i18n'
 
-const props = withDefaults(defineProps<{ emerging?: boolean; revealing?: boolean }>(), { emerging: false, revealing: false })
+const props = withDefaults(defineProps<{ emerging?: boolean }>(), { emerging: false })
 const emit = defineEmits<{ back: []; restart: [] }>()
 const { locale, t } = useI18n()
 const hud = sceneById.about.hud!
@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section id="about" class="about-scene" :class="{ 'about-scene--emerging': props.emerging, 'about-scene--revealing': props.revealing, 'about-scene--transitioned': arrivedThroughTransition, 'about-scene--concluding': concluding }" :inert="props.emerging || props.revealing || concluding" :aria-busy="props.emerging || props.revealing || concluding" aria-labelledby="about-title">
+  <section id="about" class="about-scene" :class="{ 'about-scene--transitioned': arrivedThroughTransition, 'about-scene--concluding': concluding }" :inert="concluding" :aria-busy="concluding" aria-labelledby="about-title">
     <div class="about-scene__content">
       <GlobalHud :scene-code="hud.code" :step="hud.step" :step-total="sceneStepTotal">
         <template #context><HudContextStatus :primary="hudContext" /></template>
@@ -337,7 +337,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .about-scene { z-index: 1; position: relative; display: grid; width: 100%; height: 100svh; min-height: 38rem; overflow: hidden; grid-template-rows: auto auto minmax(17rem, 1fr) auto; padding: clamp(1.5rem, 4vw, 3rem); animation: about-arrival 760ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.about-scene--emerging { z-index: 3; pointer-events: none; }
 .about-scene--transitioned { animation: none; }
 .about-scene__content { display: contents; }
 .about-scene::before { position: absolute; inset: 0; background: radial-gradient(circle at 56% 48%, rgb(72 130 151 / 7%), transparent 38%); content: ''; pointer-events: none; }
@@ -369,7 +368,6 @@ onBeforeUnmount(() => {
 .about-scene__trajectory { position: relative; min-height: 0; margin: -1rem -1rem 0; }
 .about-scene__header, .about-scene :deep(.global-hud), .about-scene__intro, .about-scene__intro-contact, .about-scene :deep(.scene-navigation), .about-scene__trajectory :deep(.trajectory-panel) { transition: opacity 420ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1); }
 .about-scene__header, .about-scene__signature, .about-scene__intro-meta { transition: opacity 420ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1); }
-.about-scene--emerging .about-scene__header, .about-scene--emerging :deep(.global-hud), .about-scene--emerging .about-scene__intro-contact, .about-scene--emerging :deep(.scene-navigation), .about-scene--emerging .about-scene__trajectory :deep(.trajectory-panel), .about-scene--emerging .about-scene__signature, .about-scene--emerging .about-scene__intro-meta { opacity: 0; transform: translateY(0.65rem); }
 .trajectory-panel-enter-active, .trajectory-panel-leave-active { transition: opacity 220ms ease, transform 320ms ease; }
 .trajectory-panel-enter-from, .trajectory-panel-leave-to { opacity: 0; transform: translateY(0.5rem); }
 .intro-copy-enter-active, .intro-copy-leave-active { transition: opacity 220ms ease, transform 300ms ease; }
