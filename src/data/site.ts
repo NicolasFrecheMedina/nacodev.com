@@ -17,5 +17,5 @@ export const siteConfig: SiteConfig = {
   linkedinCompanyUrl: 'https://fr.linkedin.com/company/nacodev',
   linkedinPersonalUrl: 'https://www.linkedin.com/in/nicolas-freche-medina-55998442/',
   githubUrl: 'https://github.com/NicolasFrecheMedina',
-  googleBusinessUrl: 'https://www.google.com/maps/search/?api=1&query=NacoDev%2C%205%20rue%20du%20Tuqu%C3%A9ou%2C%2040990%20Saint-Paul-l%C3%A8s-Dax',
+  googleBusinessUrl: 'https://www.google.com/maps/place/Naco+Dev/@43.737965,-1.04759,17z/data=!4m7!3m6!1s0xd56a7282a4fab19:0xe5b9a2448fd9a4c5!8m2!3d43.737965!4d-1.04759!10e1!16s%2Fg%2F11ld9cmftz',
 }
