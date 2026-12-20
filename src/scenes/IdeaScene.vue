@@ -11,6 +11,7 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 const hud = sceneById.idea.hud!
+const heroReady = ref(false)
 const launching = ref(false)
 let takeoffTimer: number | undefined
 
@@ -30,8 +31,16 @@ onBeforeUnmount(() => {
 <template>
   <section id="idea" class="idea-scene" :class="{ 'idea-scene--launching': launching }" aria-labelledby="idea-title">
     <GlobalHud :scene-code="hud.code" :step="hud.step" :step-total="sceneStepTotal" />
-    <div class="idea-scene__hero">
-      <img class="idea-scene__logo" :src="logoUrl" alt="Naco Dev">
+    <div v-show="heroReady" class="idea-scene__hero">
+      <img
+        class="idea-scene__logo"
+        :src="logoUrl"
+        width="540"
+        height="77"
+        alt="Naco Dev"
+        @load="heroReady = true"
+        @error="heroReady = true"
+      >
       <h1 id="idea-title"><span :data-text="t('idea.tagline')">{{ t('idea.tagline') }}</span></h1>
       <button class="takeoff" type="button" :disabled="launching" @click="takeoff">
         <span>{{ t('idea.takeoff') }}</span><span class="takeoff__mark" aria-hidden="true">↗</span>
